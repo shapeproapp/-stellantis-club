@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Stellantis Club — Assistant IA</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --blue: #0d47a1;
+    --blue-light: #e8f0fe;
+    --blue-mid: #1565c0;
+    --gray-100: #f5f5f5;
+    --gray-200: #eeeeee;
+    --gray-400: #bdbdbd;
+    --gray-800: #212121;
+    --white: #ffffff;
+  }
+  html, body { height: 100%; font-family: 'DM Sans', sans-serif; background: #e8eeff; }
+  body { display: flex; align-items: center; justify-content: center; padding: 0; }
+  .frame {
+    width: 100%; max-width: 420px;
+    height: 100dvh; max-height: 820px;
+    background: var(--white);
+    border-radius: 28px;
+    box-shadow: 0 32px 80px rgba(13,71,161,0.16);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .header {
+    background: var(--blue);
+    padding: 18px 18px 14px;
+    display: flex; align-items: center; gap: 12px; flex-shrink: 0;
+  }
+  .avatar {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: rgba(255,255,255,0.15);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .avatar svg { width: 24px; height: 24px; }
+  .hinfo { flex: 1; }
+  .hname { font-size: 15px; font-weight: 500; color: white; }
+  .hstatus { font-size: 11.5px; color: rgba(255,255,255,0.6); margin-top: 2px; display: flex; align-items: center; gap: 5px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #69f0ae; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+  .badge {
+    background: rgba(255,255,255,0.13); border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 20px; padding: 4px 11px;
+    font-size: 11px; font-weight: 500; color: rgba(255,255,255,0.85); letter-spacing: 0.04em;
+  }
+  .messages {
+    flex: 1; overflow-y: auto;
+    padding: 18px 14px; display: flex; flex-direction: column; gap: 10px; scroll-behavior: smooth;
+  }
+  .messages::-webkit-scrollbar { width: 3px; }
+  .messages::-webkit-scrollbar-thumb { background: var(--gray-200); border-radius: 4px; }
+  .msg { display: flex; flex-direction: column; max-width: 84%; animation: fadeUp 0.22s ease; }
+  .msg.user { align-self: flex-end; align-items: flex-end; }
+  .msg.bot  { align-self: flex-start; align-items: flex-start; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(7px)} to{opacity:1;transform:translateY(0)} }
+  .bubble { padding: 10px 14px; border-radius: 18px; font-size: 13.5px; line-height: 1.6; word-break: break-word; }
+  .msg.user .bubble { background: var(--blue); color: white; border-bottom-right-radius: 4px; }
+  .msg.bot  .bubble { background: var(--gray-100); color: var(--gray-800); border-bottom-left-radius: 4px; }
+  .msg-time { font-size: 10px; color: var(--gray-400); margin-top: 3px; padding: 0 3px; }
+  .typing-wrap { align-self: flex-start; animation: fadeUp 0.2s ease; }
+  .typing {
+    display: flex; gap: 5px; align-items: center;
+    padding: 13px 16px; background: var(--gray-100);
+    border-radius: 18px; border-bottom-left-radius: 4px;
+  }
+  .typing span { width: 7px; height: 7px; border-radius: 50%; background: var(--gray-400); animation: bounce 1.1s infinite; }
+  .typing span:nth-child(2){animation-delay:.18s}
+  .typing span:nth-child(3){animation-delay:.36s}
+  @keyframes bounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px);background:var(--blue)} }
+  .chips { padding: 8px 14px 6px; display: flex; flex-wrap: wrap; gap: 7px; flex-shrink: 0; }
+  .chip {
+    background: var(--blue-light); color: var(--blue-mid);
+    border: none; border-radius: 20px; padding: 6px 13px;
+    font-size: 12px; font-weight: 500; font-family: 'DM Sans', sans-serif;
+    cursor: pointer; transition: background .15s, transform .1s; white-space: nowrap;
+  }
+  .chip:hover { background: #c5d8ff; transform: translateY(-1px); }
+  .chip:active { transform: scale(0.96); }
+  .input-row {
+    padding: 10px 14px 16px; display: flex; gap: 9px; align-items: flex-end;
+    border-top: 1px solid var(--gray-200); background: white; flex-shrink: 0;
+  }
+  #inp {
+    flex: 1; border: 1.5px solid var(--gray-200); border-radius: 22px;
+    padding: 10px 15px; font-size: 13.5px; font-family: 'DM Sans', sans-serif;
+    outline: none; resize: none; line-height: 1.4; max-height: 90px;
+    overflow-y: auto; transition: border-color .2s; color: var(--gray-800);
+  }
+  #inp:focus { border-color: var(--blue); }
+  #inp::placeholder { color: var(--gray-400); }
+  .send {
+    width: 42px; height: 42px; border-radius: 50%;
+    background: var(--blue); border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    transition: background .15s, transform .1s;
+  }
+  .send:hover { background: var(--blue-mid); }
+  .send:active { transform: scale(0.93); }
+  .send svg { width: 17px; height: 17px; }
+  .powered { text-align: center; font-size: 10.5px; color: var(--gray-400); padding: 0 0 8px; letter-spacing: 0.02em; }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="header">
+    <div class="avatar">
+      <svg viewBox="0 0 24 24" fill="none">
+        <circle cx="12" cy="8" r="4" fill="white" opacity="0.9"/>
+        <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" stroke="white" stroke-width="1.8" stroke-linecap="round" opacity="0.9"/>
+      </svg>
+    </div>
+    <div class="hinfo">
+      <div class="hname">Assistant Stellantis Club</div>
+      <div class="hstatus"><span class="dot"></span>En ligne · Disponible</div>
+    </div>
+    <div class="badge">Club</div>
+  </div>
+
+  <div class="messages" id="msgs"></div>
+
+  <div class="chips" id="chips">
+    <button class="chip" onclick="ask(this)">Leasing social c'est quoi ?</button>
+    <button class="chip" onclick="ask(this)">Comment soumettre un dossier CEE ?</button>
+    <button class="chip" onclick="ask(this)">Les marques Stellantis</button>
+    <button class="chip" onclick="ask(this)">Prix leasing électrique</button>
+    <button class="chip" onclick="ask(this)">C'est quoi un KPI ?</button>
+  </div>
+
+  <div class="input-row">
+    <textarea id="inp" placeholder="Posez votre question..." rows="1"
+      onkeydown="onKey(event)" oninput="resize(this)"></textarea>
+    <button class="send" onclick="send()">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M22 2L11 13" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M22 2L15 22L11 13L2 9L22 2Z" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </button>
+  </div>
+  <div class="powered">Propulsé par Claude · Stellantis Club 2026</div>
+</div>
+
+<script>
+const msgsEl = document.getElementById('msgs');
+const inpEl  = document.getElementById('inp');
+
+const KB = [
+  {
+    keys: ['leasing','social','loa','loyer','mensualit'],
+    reply: `Le <strong>Leasing Social</strong> est un programme gouvernemental qui permet aux ménages modestes (revenus &lt; 15 400€/an) de louer une voiture électrique à très bas prix.<br><br>En 2025, <strong>50 000 véhicules</strong> ont été proposés, financés par 350M€ de CEE.<br><br>🚗 Citroën ë-C3 dès <strong>82€/mois</strong><br>🚗 Fiat Grande Panda dès <strong>95€/mois</strong><br><br>Stellantis a capté <strong>48% des commandes 2025</strong>. Une 3e édition est prévue en <strong>juin 2026</strong>.`
+  },
+  {
+    keys: ['cee','certynergie','prime','certificat','energie'],
+    reply: `Les <strong>CEE (Certificats d'Économies d'Énergie)</strong> sont des primes accordées pour chaque véhicule électrique vendu à la place d'un thermique.<br><br>💰 Montant : environ <strong>7 380€ par véhicule</strong><br><br><strong>Certynergie</strong> est l'organisme accrédité qui valide les dossiers CEE pour Stellantis.<br><br>Procédure : constituer le dossier → envoyer à Certynergie → validation → prime versée.`
+  },
+  {
+    keys: ['marque','peugeot','citroen','citro','fiat','opel','alfa','jeep','lancia','ds','groupe','constructeur'],
+    reply: `Stellantis regroupe <strong>14 marques automobiles</strong> mondiales :<br><br>🇫🇷 Peugeot, Citroën, DS, Opel/Vauxhall<br>🇮🇹 Fiat, Abarth, Alfa Romeo, Lancia, Maserati<br>🇺🇸 Jeep, Ram, Dodge, Chrysler<br><br>Né en 2021 de la fusion <strong>PSA + FCA</strong>. <strong>4e constructeur mondial.</strong>`
+  },
+  {
+    keys: ['prix','tarif','combien','cout'],
+    reply: `Tarifs leasing social Stellantis 2025 :<br><br>🔵 Citroën ë-C3 → <strong>82€/mois</strong><br>⚪ Fiat Grande Panda → <strong>95€/mois</strong><br>🔴 Opel Mokka Electric → <strong>139€/mois</strong><br>🔵 Peugeot E-2008 → modèle le plus commandé en 2025<br><br>Rendus possibles grâce à l'aide CEE de ~7 380€/véhicule.`
+  },
+  {
+    keys: ['kpi','indicateur','performance','tableau','reporting','rapport'],
+    reply: `Un <strong>KPI</strong> (Key Performance Indicator) est un indicateur chiffré pour mesurer une performance.<br><br>Exemples dans le contexte Stellantis Club :<br>📊 Nombre de véhicules vendus par Point Conseil<br>📊 Taux d'atteinte des objectifs de vente<br>📊 Nombre de dossiers CEE validés<br><br>Ces données sont consolidées dans des tableaux de bord hebdomadaires et mensuels.`
+  },
+  {
+    keys: ['stellantis club','portail','reseau','concessionnaire','point conseil'],
+    reply: `<strong>Stellantis Club</strong> est le portail digital dédié au réseau de vente Stellantis en France.<br><br>Il permet aux concessionnaires (Points Conseils) d'accéder à :<br>📋 Leurs KPI et objectifs commerciaux<br>🎓 Des formations produits<br>🎪 Les animations réseau<br>💬 L'assistant IA<br><br>Une équipe dédiée gère les données, dossiers et événements en coulisses.`
+  },
+  {
+    keys: ['chatbot','agent','ia','intelligence','bot','claude','automatisation'],
+    reply: `Le chatbot Stellantis Club est un <strong>agent IA</strong> intégré au portail pour aider les vendeurs à trouver rapidement des réponses.<br><br>🧠 Base de connaissances enrichie en continu<br>💬 Répond aux questions fréquentes du réseau<br>🔄 Amélioré selon les retours utilisateurs<br><br>Cet outil est au cœur de la transformation digitale de Stellantis pour rendre son réseau plus autonome.`
+  },
+  {
+    keys: ['evenement','animation','formation','logistique','terrain'],
+    reply: `L'équipe Stellantis Club organise régulièrement des <strong>événements pour le réseau</strong> :<br><br>🎯 Animations commerciales<br>🎓 Formations produits pour les vendeurs<br>👥 Journées clients en concession<br><br>Rôle de l'assistant : préparer la logistique, être présent sur le terrain, puis rédiger un bilan post-événement.`
+  },
+  {
+    keys: ['poissy','green campus','siege','adresse','localisation'],
+    reply: `Le siège de <strong>Stellantis France</strong> :<br><br>📍 <strong>Green Campus</strong><br>Avenue de l'Europe<br>78 300 Poissy (Yvelines)<br><br>C'est le site principal des équipes commerciales et marketing France, dont fait partie l'équipe Stellantis Club.`
+  },
+  {
+    keys: ['bonjour','salut','hello','bonsoir','coucou'],
+    reply: `Bonjour ! 👋 Je suis l'assistant du portail <strong>Stellantis Club</strong>.<br><br>Je peux vous aider sur le leasing social, les primes CEE, les marques du groupe ou les opérations Club. Comment puis-je vous aider ?`
+  },
+  {
+    keys: ['merci','super','parfait','nickel','top'],
+    reply: `Avec plaisir ! 😊 N'hésitez pas si vous avez d'autres questions. Je suis là pour vous aider.`
+  }
+];
+
+function getTime() {
+  return new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+}
+function addMsg(role, html) {
+  const el = document.createElement('div');
+  el.className = `msg ${role}`;
+  el.innerHTML = `<div class="bubble">${html}</div><div class="msg-time">${getTime()}</div>`;
+  msgsEl.appendChild(el);
+  msgsEl.scrollTop = msgsEl.scrollHeight;
+}
+function showTyping() {
+  const el = document.createElement('div');
+  el.className = 'typing-wrap'; el.id = 'typing';
+  el.innerHTML = `<div class="typing"><span></span><span></span><span></span></div>`;
+  msgsEl.appendChild(el);
+  msgsEl.scrollTop = msgsEl.scrollHeight;
+}
+function hideTyping() { const el = document.getElementById('typing'); if(el) el.remove(); }
+
+function getReply(text) {
+  const t = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  for (const entry of KB) {
+    if (entry.keys.some(k => t.includes(k.normalize('NFD').replace(/[\u0300-\u036f]/g,'')))) return entry.reply;
+  }
+  return `Je n'ai pas encore la réponse à cette question dans ma base de connaissances.<br><br>Pour toute demande spécifique, contactez directement l'équipe Stellantis Club ou consultez la documentation interne du portail. 📋`;
+}
+
+function send() {
+  const text = inpEl.value.trim();
+  if (!text) return;
+  inpEl.value = ''; resize(inpEl);
+  document.getElementById('chips').style.display = 'none';
+  addMsg('user', text);
+  showTyping();
+  setTimeout(() => { hideTyping(); addMsg('bot', getReply(text)); }, 800 + Math.random()*400);
+}
+function ask(btn) { inpEl.value = btn.textContent; send(); }
+function onKey(e) { if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();} }
+function resize(el) { el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,90)+'px'; }
+
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    addMsg('bot', `Bonjour 👋 Je suis l'assistant <strong>Stellantis Club</strong>, propulsé par Claude.<br><br>Je peux répondre à vos questions sur le leasing social, les primes CEE, nos marques ou les opérations du Club. Par quoi commençons-nous ?`);
+  }, 350);
+});
+</script>
+</body>
+</html>
